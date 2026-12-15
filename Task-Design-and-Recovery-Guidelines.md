@@ -10,7 +10,7 @@ Before writing a simulation script or recruiting participants, align three core 
 
 ### A. Match the Input Schedule (`u`) to the Perceptual Model
 * **Do you actually need third-level meta-volatility ($\omega_3$)?** Estimating meta-volatility requires an input schedule with explicit transitions between **stable** and **volatile** environmental regimes. If outcome contingencies switch at a regular, predictable pace, a more parsimonious **2-level HGF** (fixing the third level) is generally preferable to an overparameterized 3-level model.
-* **Test your input sequence (`u`) in isolation first:** Before pairing it with an EAM, fit a Bayes-optimal perceptual observer to `u` alone (via `tapas_fitModel([], u, ...)`). Inspect the resulting belief ($\hat{\mu}_1$) and volatility ($\mu_3$) trajectories: if your schedule does not produce clear, well-separated belief updates and uncertainty fluctuations on its own, adding more participants will not make perceptual parameters recoverable.
+* **Test your input sequence (`u`) in isolation first:** Before pairing it with an EAM, fit a Bayes-optimal perceptual observer to `u` alone (via `fitModel([], u, ...)`). Inspect the resulting belief ($\hat{\mu}_1$) and volatility ($\mu_3$) trajectories: if your schedule does not produce clear, well-separated belief updates and uncertainty fluctuations on its own, adding more participants will not make perceptual parameters recoverable.
 * **Decide whether individual perceptual volatility is part of your hypothesis:** If your research question targets strictly decision-level mechanisms and your task structure cannot reliably support participant-specific volatility estimation, consider including a fixed-volatility / reference-observer perceptual baseline in your model space—bearing in mind that freely estimating perceptual parameters (ideally aggregated hierarchically via PEB) remains preferable whenever the design supports it.
 
 ### B. Ensure Your Behavioral Data Are Diagnostic for Decision Mechanisms
@@ -35,7 +35,7 @@ Create one or more candidate versions of your trial-wise input sequence `u` (var
 Fit the Bayes-optimal perceptual model to each candidate `u` alone. Use the resulting optimal perceptual parameters as reference centers when specifying priors and plausible generating ranges for your perceptual model.
 
 ### Step 3: Simulate Synthetic Behavior and Run a Plausibility Check
-Use `tapas_simModel` to generate synthetic response sets (`[RT, choice]`) under plausible generating parameter ranges for your candidate PAM configuration(s).
+Use `simModel` to generate synthetic response sets (`[RT, choice]`) under plausible generating parameter ranges for your candidate PAM configuration(s).
 
 Before running any model fits, **inspect the synthetic data**:
 * Do simulated accuracy and error rates match what you expect in your task?
@@ -45,7 +45,7 @@ Before running any model fits, **inspect the synthetic data**:
 If the simulated behavior looks unrealistic (e.g., near-100% accuracy or implausible RT tails), refine the task difficulty or generating parameters first.
 
 ### Step 4: Test Parameter Recovery (First-Level and Group-Level)
-Fit the generating model back to your synthetic datasets using `tapas_fitModel` (and `pam_peb` when simulating cohorts). Evaluate recovery across your candidate design grid (e.g., different trial lengths, sample sizes, or levels of between-subject dispersion):
+Fit the generating model back to your synthetic datasets using `fitModel` (and `pam_peb` when simulating cohorts). Evaluate recovery across your candidate design grid (e.g., different trial lengths, sample sizes, or levels of between-subject dispersion):
 * **Rank-order & absolute accuracy:** Compute both Pearson correlation ($r$) and Root Mean Square Error (RMSE) / bias between true and estimated parameters. Do not rely on $r$ alone—low $r$ can reflect narrow simulated variance even when RMSE is small, while high $r$ can still hide systematic bias or shrinkage.
 * **Posterior parameter trade-offs:** Inspect both first-level and PEB posterior correlation matrices to check whether any pair of parameters trades off excessively under your specific `u`.
 * **First-level vs. hierarchical estimates:** For individual-differences designs, compare first-level MAP estimates against second-level PEB empirical Bayes individual estimates across multiple plausible levels of between-subject variability.

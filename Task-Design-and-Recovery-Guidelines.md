@@ -1,14 +1,12 @@
 # Task Design and Recovery Guidelines
 
-There are **no universal sample-size or trial-count rules** for Predictive Accumulation Models (PAM). Parameter identifiability, model separability, and statistical power depend strongly on your specific paradigm: the exact input schedule (`u`), task difficulty and error rates, response-time distributions, expected effect sizes, true between-subject variance, the chosen perceptual–decision model pairing, and whether your goal is group-level inference, model comparison, or individual-differences research.
-
-Instead of relying on fixed rules of thumb, the recommended workflow is to run **task-specific *a priori* simulations** before collecting data—using your exact planned input sequence and realistic behavioral assumptions—to verify that your design can recover the parameters and distinguish the mechanisms you care about.
+This page outlines practical recommendations for designing a Predictive Accumulation Modeling (PAM) study and verifying your experimental setup before data collection. Because parameter identifiability, model separability, and statistical power depend closely on the specifics of each paradigm—including the input schedule (`u`), task difficulty and error rate, response-time distributions, between-subject variability, and candidate model space—the most reliable way to determine what your design requires (such as trial count, schedule structure, and sample size) is to run task-specific *a priori* simulations tailored to your experiment.
 
 ---
 
 ## 1. What to Check Before Designing Your Experiment
 
-Before writing a simulation script or recruiting participants, align four core design choices with your scientific question.
+Before writing a simulation script or recruiting participants, align three core design choices with your scientific question.
 
 ### A. Match the Input Schedule (`u`) to the Perceptual Model
 * **Do you actually need third-level meta-volatility ($\omega_3$)?** Estimating meta-volatility requires an input schedule with explicit transitions between **stable** and **volatile** environmental regimes. If outcome contingencies switch at a regular, predictable pace, a more parsimonious **2-level HGF** (fixing the third level) is generally preferable to an overparameterized 3-level model.

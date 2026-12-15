@@ -169,11 +169,11 @@ Optimization runs in unconstrained real space $(-\infty, +\infty)$ via quasi-New
 
 ### Why is $T_{er}$ fixed to `0` by default in RDM and LNR?
 
-Within-subject posterior correlation analyses (Supplementary Information S1 of the PAM manuscript) show that freeing $T_{er}$ in RDM and LNR induces near-collinear single-subject posterior trade-offs ($|r| \approx 0.87$–$0.97$ with $\alpha_a, \alpha_v$ in RDM and $\sigma, \beta_{\text{val}}$ in LNR). Fixing $T_{er} = 0$ eliminates these collinearities while preserving full recovery of belief-modulation slopes and perceptual volatility. If a specific application requires estimating $T_{er}$ in RDM or LNR, enable it explicitly by setting a finite prior mean (e.g., `c.Termu = 0`) and positive prior variance (e.g., `c.Tersa = 2`), then calling `align_priors(c)`.
+Within-subject posterior correlation analyses (Supplementary Information S1 of the PAM manuscript) show that freeing $T_{er}$ in RDM and LNR induces near-collinear single-subject posterior trade-offs ($|r| \approx 0.87$ to $0.97$ with $\alpha_a, \alpha_v$ in RDM and $\sigma, \beta_{\text{val}}$ in LNR). Fixing $T_{er} = 0$ eliminates these collinearities while preserving full recovery of belief-modulation slopes and perceptual volatility. If a specific application requires estimating $T_{er}$ in RDM or LNR, enable it explicitly by setting a finite prior mean (e.g., `c.Termu = 0`) and positive prior variance (e.g., `c.Tersa = 2`), then calling `align_priors(c)`.
 
 ### Nested Mechanism-Specific Variants
 
-To build mechanism-specific models (e.g., `DDM_w`, `DDM_a`, `DDM_v`, `RDM_a`, `RDM_v`, or `Null` baselines), fix the unused modulation slopes to `0` by setting both their prior mean (`*mu = 0`) and prior variance (`*sa = 0`), then call `align_priors(c)`:
+To build mechanism-specific models (e.g., `DDM_w`, `DDM_a`, `DDM_v`, `RDM_a`, `RDM_v`, or `Null` baselines), fix the unused modulation slopes to `0` by setting both their prior mean (`<param>mu = 0`, e.g., `b_amu = 0`) and prior variance (`<param>sa = 0`, e.g., `b_asa = 0`), then call `align_priors(c)`:
 
 ```matlab
 % Example: DDM with starting-point modulation only (DDM_w)
@@ -181,4 +181,5 @@ c_ddm_w = ddm_hgf_config();
 c_ddm_w.b_asa = 0;   % Disable boundary-precision modulation
 c_ddm_w.b_vsa = 0;   % Disable drift-rate modulation
 c_ddm_w = align_priors(c_ddm_w);
+```
 ```

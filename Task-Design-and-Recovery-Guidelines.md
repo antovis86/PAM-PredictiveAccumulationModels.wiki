@@ -1,64 +1,88 @@
 # Task Design and Recovery Guidelines
 
-This page summarizes practical design recommendations derived from **Simulation Sets 1–4** of the PAM manuscript (Visalli et al.), covering single-subject identifiability, group-level hierarchical estimation, Bayesian Model Selection (BMS), three-level meta-volatility recovery, and individual-differences research.
+There are **no universal sample-size or trial-count rules** for Predictive Accumulation Models (PAM). Parameter identifiability, model separability, and statistical power depend strongly on your specific paradigm: the exact input schedule (`u`), task difficulty and error rates, response-time distributions, expected effect sizes, true between-subject variance, the chosen perceptual–decision model pairing, and whether your goal is group-level inference, model comparison, or individual-differences research.
+
+Instead of relying on fixed rules of thumb, the recommended workflow is to run **task-specific *a priori* simulations** before collecting data—using your exact planned input sequence and realistic behavioral assumptions—to verify that your design can recover the parameters and distinguish the mechanisms you care about.
 
 ---
 
-## Quick Decision Table
+## 1. What to Check Before Designing Your Experiment
 
-| Research Goal | Recommended Perceptual Model | Minimum Trial Count ($T$) | Recommended Sample Size ($N$) | Key Design Requirement |
-| :--- | :--- | :--- | :--- | :--- |
-| **Mechanism selection** (`DDM_w` vs. `DDM_a` vs. `DDM_v`; `RDM_a` vs. `RDM_v`) | 2-level eHGF | $T \ge 320$ to $400$ | $N \ge 20$ | Balanced probabilistic reversals (e.g., $p = 0.2, 0.5, 0.8$) |
-| **Group-level EAM & tonic volatility ($\omega_2$)** | 2-level eHGF | $T \ge 320$ to $400$ | $N = 20$ to $40$ | Hierarchical RFX-PEB (`pam_peb`) |
-| **Group-level meta-volatility ($\omega_3$)** | 3-level eHGF | $T = 480$ to $640$ | $N \ge 25$ | Explicit **Variable Volatility** schedule (alternating stable and volatile phases) |
-| **Individual differences in EAM parameters** | 2- or 3-level eHGF | $T \ge 320$ | $N \ge 30$ | Sufficient true between-subject variance |
-| **Individual differences in tonic volatility ($\omega_2$)** | 2- or 3-level eHGF | $T \ge 640$ | $N \ge 30$ | Long trial sequence + substantial sample heterogeneity |
-| **Individual differences in meta-volatility ($\omega_3$)** | *Not recommended at single-subject level* | — | — | Prefer group-level contrasts via RFX-PEB |
+Before writing a simulation script or recruiting participants, align four core design choices with your scientific question.
 
----
+### A. Match the Input Schedule (`u`) to the Perceptual Model
+* **Do you actually need third-level meta-volatility ($\omega_3$)?** Estimating meta-volatility requires an input schedule with explicit transitions between **stable** and **volatile** environmental regimes. If outcome contingencies switch at a regular, predictable pace, a more parsimonious **2-level HGF** (fixing the third level) is generally preferable to an overparameterized 3-level model.
+* **Test your input sequence (`u`) in isolation first:** Before pairing it with an EAM, fit a Bayes-optimal perceptual observer to `u` alone (via `tapas_fitModel([], u, ...)`). Inspect the resulting belief ($\hat{\mu}_1$) and volatility ($\mu_3$) trajectories: if your schedule does not produce clear, well-separated belief updates and uncertainty fluctuations on its own, adding more participants will not make perceptual parameters recoverable.
+* **Decide whether individual perceptual volatility is part of your hypothesis:** If your research question targets strictly decision-level mechanisms and your task structure cannot reliably support participant-specific volatility estimation, consider including a fixed-volatility / reference-observer perceptual baseline in your model space—bearing in mind that freely estimating perceptual parameters (ideally aggregated hierarchically via PEB) remains preferable whenever the design supports it.
 
-## 1. Single-Subject vs. Group-Level Parameter Recovery (Simulation Sets 1 & 2)
+### B. Ensure Your Behavioral Data Are Diagnostic for Decision Mechanisms
+* **Error trials are essential for separating EAM mechanisms:** Distinguishing belief modulations of bias or threshold (e.g., DDM starting point $w$, RDM threshold $a$) from modulations of accumulation speed (drift rate $v$) depends critically on **error-RT asymmetries** and the shape of defective cumulative distribution functions (e.g., fast vs. slow errors). If a task is too easy and participants perform near ceiling, competing decision mechanisms can produce nearly indistinguishable behavioral signatures.
+* **Watch out for data loss and RT extremes:** High rates of missed responses, timeouts, or anticipatory responses (marked as `NaN`) simultaneously degrade perceptual belief tracking and EAM likelihood estimation. Check that your trial timing, deadline, and task difficulty yield clean RT distributions and a healthy balance of correct and error trials across belief states.
+* **Favor mechanism-specific model variants over unconstrained full models:** Allowing prior beliefs to modulate multiple competing EAM parameters simultaneously (e.g., $\beta_w$ and $\beta_v$ together in `DDM_full`, or $\beta_a$ and $\beta_v$ together in `RDM_full`) introduces substantial posterior trade-offs. Plan a hypothesis-driven model space of parsimonious, mechanism-specific variants to compare via random-effects Bayesian Model Selection (BMS).
 
-* **Decision parameters recover accurately even at the single-subject level:** Across 2,000 synthetic datasets (400 trials, 2-level eHGF), EAM intercepts, DDM non-decision time ($T_{er}$), LNR log-SD ($\sigma$), and validity slopes ($\beta_{\text{val}}$) achieved $r = 0.93$ to $0.99$. Belief-modulation slopes achieved $r = 0.83$ to $0.97$ (highest in `RDM_v` at $r = 0.97$, `RDM_a` at $r = 0.96$, and `DDM_w` at $r = 0.94$; followed by `DDM_a` at $r = 0.89$, `LNR` at $r = 0.87$, and `DDM_v` at $r = 0.83$).
-* **Hierarchical PEB dramatically improves perceptual volatility ($\omega_2$) precision:** Single-subject $\omega_2$ estimates exhibit higher estimation noise (RMSE $= 0.38$ to $0.46$ in RDM; $0.64$ to $1.00$ in DDM and LNR). Pooling across subjects with random-effects PEB (`pam_peb`) reduces group-level $\omega_2$ RMSE to $0.12$ to $0.28$ ($r = 0.96$ to $0.99$) by $N = 20$, and to $0.06$ to $0.18$ ($r = 0.98$ to $>0.99$) by $N = 40$ to $60$.
-* **Intra-family BMS converges rapidly:** Random-effects BMS (`spm_BMS`) distinguishes competing belief-modulation mechanisms within both DDM (`DDM_w` vs. `DDM_a` vs. `DDM_v`) and RDM (`RDM_a` vs. `RDM_v`) with high reliability even in small cohorts (mean $PXP = 0.862$ to $0.898$ at $N = 5$; $PXP = 0.979$ to $0.996$ at $N = 10$), converging to $PXP \ge 0.999$ ($100\%$ win rate) from $N \ge 20$ onward.
-
----
-
-## 2. Mechanism-Specific Variants vs. Full Models
-
-When all belief-modulation slopes are freed simultaneously (`DDM_full`, `RDM_full`), single-subject likelihoods introduce strong posterior parameter correlations. Under fixed-effects Bayesian parameter averaging (BPA), pronounced trade-offs emerge between:
-* **DDM (`DDM_full`):** $\beta_w$ and $\beta_v$ ($r = -0.71$), $\alpha_a$ and $\alpha_v$ ($r = 0.66$), and $\alpha_a$ and $\beta_a$ ($r = -0.41$).
-* **RDM (`RDM_full`):** $\beta_a$ and $\beta_v$ ($r = 0.92$), $\alpha_a$ and $\alpha_v$ ($r = 0.74$), and $\alpha_v$ and $\beta_{\text{val}}$ ($r = -0.73$).
-
-Explicitly modeling between-subject variance via **random-effects PEB** removes intercept and validity-slope trade-offs (reducing $\alpha_a$ vs. $\alpha_v$ to $r = 0.04$ in DDM and $r = 0.06$ in RDM), but moderate structural dependencies persist between competing belief-modulation slopes ($\beta_w$ vs. $\beta_v$: $r = -0.48$ in `DDM_full`; $\beta_a$ vs. $\beta_v$: $r = 0.39$ in `RDM_full`).
-
-**Recommendation:** Use **mechanism-specific nested variants** (`DDM_w`, `DDM_a`, `DDM_v`, `RDM_a`, `RDM_v`, `Null`) paired with RFX-BMS for primary hypothesis testing, and reserve full models as secondary diagnostic or hypothesis-driven checks.
+### C. Align the Design With Your Target Level of Inference
+* **Group-level estimation and model comparison (PEB / BMS):** Hierarchical aggregation pools evidence across participants, which reduces sensitivity to single-subject estimation noise.
+* **Individual-differences / correlational studies:** Within-study correlation recovery (e.g., relating PAM parameters to clinical scores, traits, or neural measures) depends jointly on individual estimation precision **and** on the true between-subject variability in your sample (analogous to the reliability paradox / range restriction). Typically, decision-level parameters (intercepts, non-decision time, validity slopes, belief-modulation slopes) are easier to rank reliably across individuals than higher-level perceptual volatility parameters ($\omega_2$, and especially $\omega_3$). Always simulate individual-level recovery under conservative (low-to-moderate) dispersion assumptions before committing to an individual-differences design.
 
 ---
 
-## 3. Two-Level vs. Three-Level eHGF (Simulation Set 3)
+## 2. Pre-Collection Simulation Workflow: Finding Out What Your Task Needs
 
-Crossing trial length ($T \in \{320, 480, 640\}$) with volatility regime (Constant vs. Variable Volatility) across $K = 30$ populations ($N = 25$) revealed two clear rules:
+Use the following workflow before launching data collection to determine whether your planned trial schedule, task difficulty, sample size, and candidate model space are adequate.
 
-1. **Constant-volatility tasks $\rightarrow$ Use a 2-level eHGF:** When contingency reversals occur at a regular, constant rate, freely estimating third-level meta-volatility ($\omega_3$) yields poorly constrained group estimates and degrades $\omega_2$ accuracy in drift-modulated DDM (`DDM_v`, $r = 0.67$ to $0.78$). Fix the 3rd level (2-level eHGF) whenever environmental volatility is not manipulated.
-2. **Variable-volatility tasks $\rightarrow$ 3-level eHGF with $T = 480$ to $640$:** Introducing explicit transitions between stable phases (long constant-probability blocks) and volatile phases (frequent reversals) sharply improves both perceptual levels. At $T = 640$ under Variable Volatility, group-level PEB reaches $r = 0.93$ to $0.99$ (RMSE $= 0.15$ to $0.54$) for $\omega_2$ and $r = 0.73$ to $0.88$ (RMSE $= 0.48$ to $0.86$) for $\omega_3$, while EAM intercepts and validity slopes remain at $r \ge 0.98$ across all conditions.
+### Step 1: Build Candidate Input Schedules (`u`)
+Create one or more candidate versions of your trial-wise input sequence `u` (varying sequence length, contingency strength, block duration, or stable-vs.-volatile transitions as needed for your experimental constraints).
+
+### Step 2: Obtain Sequence-Specific Perceptual Priors
+Fit the Bayes-optimal perceptual model to each candidate `u` alone. Use the resulting optimal perceptual parameters as reference centers when specifying priors and plausible generating ranges for your perceptual model.
+
+### Step 3: Simulate Synthetic Behavior and Run a Plausibility Check
+Use `tapas_simModel` to generate synthetic response sets (`[RT, choice]`) under plausible generating parameter ranges for your candidate PAM configuration(s).
+
+Before running any model fits, **inspect the synthetic data**:
+* Do simulated accuracy and error rates match what you expect in your task?
+* Are there enough error trials across different belief/expectation levels to reveal error-RT asymmetries?
+* Do the simulated RT quantiles and defective CDFs look like realistic human behavior for your paradigm?
+
+If the simulated behavior looks unrealistic (e.g., near-100% accuracy or implausible RT tails), refine the task difficulty or generating parameters first.
+
+### Step 4: Test Parameter Recovery (First-Level and Group-Level)
+Fit the generating model back to your synthetic datasets using `tapas_fitModel` (and `pam_peb` when simulating cohorts). Evaluate recovery across your candidate design grid (e.g., different trial lengths, sample sizes, or levels of between-subject dispersion):
+* **Rank-order & absolute accuracy:** Compute both Pearson correlation ($r$) and Root Mean Square Error (RMSE) / bias between true and estimated parameters. Do not rely on $r$ alone—low $r$ can reflect narrow simulated variance even when RMSE is small, while high $r$ can still hide systematic bias or shrinkage.
+* **Posterior parameter trade-offs:** Inspect both first-level and PEB posterior correlation matrices to check whether any pair of parameters trades off excessively under your specific `u`.
+* **First-level vs. hierarchical estimates:** For individual-differences designs, compare first-level MAP estimates against second-level PEB empirical Bayes individual estimates across multiple plausible levels of between-subject variability.
+
+### Step 5: Test Model Recovery (Confusion Matrix)
+If your study aims to arbitrate between competing cognitive hypotheses (e.g., `DDM_w` vs. `DDM_a` vs. `DDM_v`, `RDM_a` vs. `RDM_v`, or 2-level vs. 3-level HGF):
+1. Simulate cohorts under **each** candidate model in your model space.
+2. Fit **all** competing models to every simulated dataset.
+3. Run random-effects BMS (`spm_BMS`) across repeated simulated cohorts.
+4. Inspect the **model-recovery confusion matrix** (win rates, expected posterior probabilities, and Protected Exceedance Probabilities, $PXP$).
+
+If two competing models frequently confuse one another in simulation, adjust the design—for example, by tuning stimulus difficulty to elicit more diagnostic errors, strengthening volatility transitions, extending the trial sequence, or simplifying the model space—and re-run the check until recovery is acceptable for your research goals.
 
 ---
 
-## 4. Individual-Differences & Correlational Research (Simulation Set 4)
+## 3. Ready-to-Adapt Simulation Templates in This Repository
 
-Within-cohort correlation ($r$) between true and estimated individual parameters depends jointly on estimation precision and true between-subject dispersion ($\sigma_Z$, tested at $15\%$, $30\%$, and $45\%$ of each parameter's half-range across $K = 20$ cohorts of $N = 30$):
+You do not need to write a pre-collection simulation pipeline from scratch. The repository includes two modular templates inside `Level2_Recovery_Simulation/`:
 
-* **Variance-dependence:** Restricted between-subject dispersion attenuates recovery $r$ even when absolute RMSE is low.
-* **EAM vs. HGF parameters:** EAM intercepts, validity slopes, and modulation slopes achieve moderate-to-high individual recovery even at $T = 320$. Reliable individual ranking of $\omega_2$ requires extended sequences ($T = 640$) and substantial sample heterogeneity, whereas $\omega_3$ remains difficult to separate across individuals.
-* **Empirical Bayes (PEB) vs. First-Level MAP:** Second-level empirical Bayes individual posteriors provide small, consistent within-cohort gains over first-level MAP for $\omega_2$ (median $\Delta r = +0.04$, IQR $[+0.01, +0.08]$, up to $+0.15$) while leaving EAM parameters virtually unchanged and keeping group means unbiased.
+| Template Script | Purpose | What It Helps You Check |
+| :--- | :--- | :--- |
+| `rdm_group_recovery.m` | Cohort-level simulation, first-level fitting, and second-level PEB aggregation | Whether your planned trial sequence and sample size recover population-level group means (and can be extended to multi-model BMS recovery). |
+| `lnr_individual_recovery.m` | Within-study simulation and individual-level recovery | Whether your planned trial sequence and expected between-subject dispersion support individual-differences correlations. |
+
+### How to Adapt a Template to Your Own Experiment
+1. **Plug in your own `u`:** Replace the template's input sequence with your exact planned stimulus/contingency schedule (or loop over candidate schedules/lengths).
+2. **Swap in your models and priors:** Set `prc_config` and `obs_config` to your candidate perceptual and decision models, centering perceptual priors on the sequence-specific Bayes-optimal fit for your `u`.
+3. **Set realistic generating distributions:** Choose parameter means and between-subject spreads that produce realistic accuracy, error rates, and RT distributions for your paradigm. If you have **pilot data**, use its empirical error rates and RT quantiles to calibrate your generating ranges before finalizing the full study design.
+4. **Sweep your design factors:** Loop over the design variables you can control (e.g., trial count, sample size, difficulty/error rate, volatility schedule) and check where parameter recovery ($r$, RMSE), posterior correlations, and BMS confusion-matrix separability reach the standard required by your study.
 
 ---
 
-## 5. Testing Your Own Stimulus Sequence Before Data Collection
+## 4. Recommended Pre-Registration & Pilot Check
 
-Always run a pre-collection parameter recovery check using your actual trial sequence (`u`), planned sample size (`N`), and candidate model. Two ready-to-adapt templates are included in `Tutorials/PAM_HGF/Level2_Recovery_Simulation/`:
-
-* `rdm_group_recovery.m` — Group-level PEB recovery across LHS-sampled populations (adapted from Simulation Set 3).
-* `lnr_individual_recovery.m` — Within-cohort individual recovery (MAP vs. PEB-RCM) across dispersion levels (adapted from Simulation Set 4).
+If possible, run a small behavioral pilot before full data collection:
+1. Check empirical accuracy, error-trial availability, missing/anticipatory RT rates, and RT quantiles.
+2. Feed those observed behavioral characteristics back into your recovery simulation script.
+3. Verify that parameter recovery, posterior correlations, and model separability still hold under the *actual* behavioral regime produced by real participants—not just idealized simulated behavior.

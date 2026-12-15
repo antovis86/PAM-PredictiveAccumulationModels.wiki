@@ -41,3 +41,31 @@ addpath('/path/to/spm12');   % Add SPM root folder only (avoid genpath on SPM!)
 % For PAM_VKF workflows
 addpath(genpath('/path/to/VKF'));
 addpath(genpath('/path/to/cbm'));
+```
+
+**SPM Tip:** Always use `addpath('/path/to/spm12')` (without `genpath`) and let SPM manage its own subdirectories, or run `spm('defaults', 'eeg')` / `spm('defaults', 'fmri')` once per session.
+
+### Running the Tutorials
+All scripts inside `Tutorials/` resolve paths dynamically using `matlab.desktop.editor.getActiveFilename`. Always **open the tutorial script in the MATLAB Editor** (e.g., `edit Tutorials/PAM_HGF/Level1_SingleSubject_HGF/ddm_2hgf_singlesubject.m`) and click **Run (F5)** or **Run Section** rather than invoking `run(...)` directly from the Command Window.
+
+---
+
+## 3. Input & Response Data Format
+
+All binary PAM models (DDM, LNR, RDM in both `PAM_HGF` and `PAM_VKF`) follow a unified trial-by-trial convention:
+
+| Variable | Dimensions | Coding & Units |
+| :--- | :--- | :--- |
+| **`u`** | $T \times 1$ numeric vector | Binary sensory stimulus identity on each trial: `0` or `1` (e.g., leftward vs. rightward RDK motion). |
+| **`y`** | $T \times 2$ numeric matrix | Column 1: **Reaction Time (RT) in seconds** (strictly positive, e.g., `0.485`, **not** milliseconds!).<br>Column 2: **Observed choice** coded as `0` or `1`, matching the stimulus coding in `u`. |
+| **Irregular trials (`r.irr`)** | `NaN` rows in `y` | Missed responses, anticipations (e.g., $\text{RT} < 0.15\text{ s}$), or outliers should be set to `[NaN, NaN]` in `y` **without removing the corresponding stimulus from `u`**. This preserves the exact perceptual belief trajectory while excluding irregular trials from the decision log-likelihood. |
+
+### Categorical Models ($K > 2$ Alternatives)
+For `RDM_hgf_categorical` (paired with `hgf_categorical`):
+* `u` is a $T \times 1$ integer vector taking values in $\{1, 2, \dots, K\}$.
+* `y` is a $T \times 2$ matrix with `[RT_sec, choice_int]`, where `choice_int` $\in \{1, 2, \dots, K\}$.
+
+### Quick Sanity Checks Before Fitting
+* Verify RTs are in **seconds** (not milliseconds): DDM diffusion variance is fixed to $\sigma^2 = 1$, and default priors assume RT $\sim 0.2\text{–}3.0\text{ s}$.
+* Verify choice coding matches stimulus coding (`mean(u == y(:,2), 'omitnan')` should equal empirical accuracy, typically $> 0.50$).
+* Never delete missed trials from `u`—keep the full sequence intact and mark missing responses as `NaN` in `y`.

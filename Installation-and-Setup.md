@@ -16,7 +16,7 @@ PAM is a pure-MATLAB toolbox organized into two self-contained modeling branches
 | Branch | Toolbox | Purpose | Repository / Link |
 | :--- | :--- | :--- | :--- |
 | **`PAM_HGF`** | **HGF Toolbox (standalone)** | Perceptual models (`ehgf_binary`, `hgf_categorical`), `fitModel`, `simModel`, `align_priors` | [ComputationalPsychiatry/hgf-toolbox](https://github.com/ComputationalPsychiatry/hgf-toolbox) |
-| **`PAM_HGF`** *(group)* | **SPM12 / SPM25** | Random-effects BMS (`spm_BMS`, `spm_compare_families`) and PEB (`spm_dcm_peb`) | [fil.ion.ucl.ac.uk/spm](https://www.fil.ion.ucl.ac.uk/spm/) |
+| **`PAM_HGF`** *(group)* | **SPM12** | Random-effects BMS (`spm_BMS`, `spm_compare_families`) and PEB (`spm_dcm_peb`) | [fil.ion.ucl.ac.uk/spm](https://www.fil.ion.ucl.ac.uk/spm/) |
 | **`PAM_VKF`** | **VKF Toolbox** | Binary Volatile Kalman Filter (`vkf_bin.m`) | [payampiray/VKF](https://github.com/payampiray/VKF) |
 | **`PAM_VKF`** *(group)* | **CBM Toolbox** | Hierarchical Bayesian inference (`cbm_lap`, `cbm_hbi`) | [payampiray/cbm](https://github.com/payampiray/cbm) |
 
